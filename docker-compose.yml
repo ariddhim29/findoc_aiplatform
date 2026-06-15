@@ -1,0 +1,60 @@
+#version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: financial-docs-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: financial_docs
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: financial-docs-api
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/financial_docs
+      CHROMA_PERSIST_DIRECTORY: ./chroma_db
+      EMBEDDING_MODEL: sentence-transformers/all-MiniLM-L6-v2
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      UPLOAD_DIR: ./uploads
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/uploads:/app/uploads
+      - ./backend/chroma_db:/app/chroma_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: financial-docs-ui
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./frontend/app.py:/app/app.py
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

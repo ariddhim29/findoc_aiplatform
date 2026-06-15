@@ -1,0 +1,22 @@
+# Virtual environment
+.venv/
+venv/
+
+# Environment variables (NEVER commit this)
+.env
+
+# Python cache files
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# macOS system files
+.DS_Store
+
+# Upload directory contents
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# ChromaDB data
+backend/chroma_db/
